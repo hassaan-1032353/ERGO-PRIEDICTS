@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ErgoPredict — Ergonomic Risk Predictor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ─── Auth: Login ─────────────────────────────────────── -->
+<div class="auth-wrap" id="loginScreen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 7-7 10-4-3-7-6-7-10a7 7 0 0 1 7-7z"/><path d="M12 9v4m0 3h.01"/></svg>
+      </div>
+      <span>ErgoPredict</span>
+    </div>
+    <h2>Sign in to your account</h2>
+    <p class="sub">Monitor your ergonomic health and prevent injuries</p>
+    <div class="field"><label>Email address</label><input type="email" id="loginEmail" placeholder="you@example.com" value="demo@example.com"></div>
+    <div class="field"><label>Password</label><input type="password" id="loginPw" placeholder="••••••••" value="demo1234"></div>
+    <button class="btn-primary" onclick="doLogin()">Sign in</button>
+    <p class="auth-switch">No account? <a onclick="showScreen('registerScreen')">Create one free</a></p>
+    <p style="text-align:center;font-size:12px;color:var(--text-3);margin-top:.75rem">Demo: any email + any password works · 7 days of data pre-loaded</p>
+  </div>
+</div>
+
+<!-- ─── Auth: Register ──────────────────────────────────── -->
+<div class="auth-wrap" id="registerScreen" style="display:none">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 7-7 10-4-3-7-6-7-10a7 7 0 0 1 7-7z"/><path d="M12 9v4m0 3h.01"/></svg>
+      </div>
+      <span>ErgoPredict</span>
+    </div>
+    <h2>Create your account</h2>
+    <p class="sub">Start tracking your ergonomic risk today</p>
+    <div class="field"><label>Full name</label><input type="text" id="regName" placeholder="Your name"></div>
+    <div class="field"><label>Job role</label><input type="text" id="regRole" placeholder="e.g. Software Engineer"></div>
+    <div class="field"><label>Email address</label><input type="email" id="regEmail" placeholder="you@example.com"></div>
+    <div class="field"><label>Password</label><input type="password" id="regPw" placeholder="Create a password"></div>
+    <button class="btn-primary" onclick="doRegister()">Create account</button>
+    <p class="auth-switch">Have an account? <a onclick="showScreen('loginScreen')">Sign in</a></p>
+  </div>
+</div>
+
+<!-- ─── Main App Shell ──────────────────────────────────── -->
+<div class="app" id="appShell">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo-sm">
+        <svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 7-7 10-4-3-7-6-7-10a7 7 0 0 1 7-7z"/><path d="M12 9v4m0 3h.01"/></svg>
+      </div>
+      <span class="app-title">ErgoPredict</span>
+    </div>
+    <div class="topbar-right">
+      <span class="topbar-user" id="topbarUser"></span>
+      <button class="btn-sm btn-danger" onclick="doLogout()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- Nav tabs -->
+  <div class="nav">
+    <div class="nav-tab active" onclick="showPage('dashboard')">Dashboard</div>
+    <div class="nav-tab" onclick="showPage('log')">Daily log</div>
+    <div class="nav-tab" onclick="showPage('exercises')">Exercises</div>
+    <div class="nav-tab" onclick="showPage('history')">History</div>
+    <div class="nav-tab" onclick="showPage('reminders')">Reminders</div>
+    <div class="nav-tab" onclick="showPage('report')">Report</div>
+  </div>
+
+  <!-- ─── Dashboard ──────────────────────────────────────── -->
+  <div class="page active" id="page-dashboard">
+    <div id="dashNotif" class="notif-bar" style="display:none">
+      <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2H10c0 1.1.9 2 2 2zm6-6V11c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+      <span id="dashNotifText"></span>
+    </div>
+
+    <div class="section-head">
+      <div><h2 id="dashGreet">Good morning</h2><p id="dashDate"></p></div>
+      <button class="btn-teal" onclick="showPage('log')">Log today's data →</button>
+    </div>
+
+    <div class="grid-4">
+      <div class="metric"><div class="m-label">Today's risk</div><div class="m-val risk-low" id="dashRisk">—</div><div class="m-sub" id="dashRiskLvl">No data yet</div></div>
+      <div class="metric"><div class="m-label">Entries logged</div><div class="m-val" id="dashEntries">0</div><div class="m-sub">total records</div></div>
+      <div class="metric"><div class="m-label">7-day avg risk</div><div class="m-val" id="dashAvg">—</div><div class="m-sub">last 7 days</div></div>
+      <div class="metric"><div class="m-label">Streak</div><div class="m-val" id="dashStreak">0</div><div class="m-sub">days logged</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Risk score breakdown</div>
+        <div id="riskBreakdown">
+          <p style="font-size:13px;color:var(--text-3)">Log your first entry to see breakdown.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Risk trend — last 7 days</div>
+        <div style="position:relative;height:200px">
+          <canvas id="trendChart" role="img" aria-label="Risk score trend over last 7 days">Risk trend data.</canvas>
+        </div>
+        <div id="trendLegend" style="display:flex;gap:0;flex-wrap:wrap;margin-top:.5rem"></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Quick posture tips</div>
+        <ul class="tip-list">
+          <li><span class="tip-dot"></span>Keep monitor at eye level — top of screen at or just below eye height</li>
+          <li><span class="tip-dot"></span>Elbows at 90°–110° when typing; wrists neutral, not bent upward</li>
+          <li><span class="tip-dot"></span>Feet flat on floor or footrest; avoid crossing legs for extended periods</li>
+          <li><span class="tip-dot"></span>Back supported by chair lumbar; lean slightly back (100°–110°) to reduce spine load</li>
+          <li><span class="tip-dot"></span>Every 30 min: stand, walk 2 min, or do micro-stretches</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="card-title">Risk distribution</div>
+        <div style="position:relative;height:180px">
+          <canvas id="distChart" role="img" aria-label="Risk level distribution pie chart">Distribution of risk levels.</canvas>
+        </div>
+        <div id="distLegend" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:.75rem;font-size:12px;color:var(--text-2)"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Daily Log ──────────────────────────────────────── -->
+  <div class="page" id="page-log">
+    <div class="section-head">
+      <div><h2>Daily log</h2><p>Record today's work conditions and activities</p></div>
+    </div>
+    <div class="card">
+      <div class="form-section">
+        <h3>Workstation setup</h3>
+        <div class="form-row">
+          <div class="f-field"><label>Hours at desk today</label><div class="range-wrap"><input type="range" id="deskHours" min="0" max="12" step="0.5" value="8" oninput="rv('deskHours','deskHoursV')"><span id="deskHoursV">8</span></div></div>
+          <div class="f-field"><label>Chair type</label><select id="chairType">
+            <option value="ergonomic">Ergonomic chair</option>
+            <option value="standard">Standard office chair</option>
+            <option value="stool">Stool / drafting</option>
+            <option value="floor">Floor / kneeling</option>
+            <option value="sofa">Sofa / couch</option>
+          </select></div>
+          <div class="f-field"><label>Monitor setup</label><select id="monitorSetup">
+            <option value="external_eye">External, eye-level</option>
+            <option value="external_low">External, too low/high</option>
+            <option value="laptop_stand">Laptop on stand</option>
+            <option value="laptop_flat">Laptop flat on desk</option>
+            <option value="dual">Dual monitors</option>
+          </select></div>
+        </div>
+        <div class="form-row">
+          <div class="f-field"><label>Input device</label><select id="inputDevice">
+            <option value="ergo_kb">Ergonomic keyboard</option>
+            <option value="standard_kb">Standard keyboard</option>
+            <option value="laptop_kb">Laptop keyboard</option>
+            <option value="tablet">Tablet / touchscreen</option>
+          </select></div>
+          <div class="f-field"><label>Mouse type</label><select id="mouseType">
+            <option value="ergo_mouse">Ergonomic mouse</option>
+            <option value="standard_mouse">Standard mouse</option>
+            <option value="trackpad">Trackpad</option>
+            <option value="trackball">Trackball</option>
+          </select></div>
+          <div class="f-field"><label>Desk type</label><select id="deskType">
+            <option value="sit_stand">Sit-stand desk</option>
+            <option value="fixed">Fixed height desk</option>
+            <option value="dining">Dining table</option>
+            <option value="floor">Floor / low surface</option>
+          </select></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Posture &amp; movement</h3>
+        <div class="form-row">
+          <div class="f-field"><label>Posture rating (1=poor, 10=excellent)</label><div class="range-wrap"><input type="range" id="postureRating" min="1" max="10" step="1" value="5" oninput="rv('postureRating','postureRatingV')"><span id="postureRatingV">5</span></div></div>
+          <div class="f-field"><label>Break frequency</label><select id="breakFreq">
+            <option value="every30">Every 30 min</option>
+            <option value="every60">Every 60 min</option>
+            <option value="every90">Every 90 min</option>
+            <option value="rarely">Rarely / never</option>
+          </select></div>
+          <div class="f-field"><label>Standing time (mins today)</label><div class="range-wrap"><input type="range" id="standTime" min="0" max="480" step="15" value="30" oninput="rv('standTime','standTimeV')"><span id="standTimeV">30</span></div></div>
+        </div>
+        <div class="form-row">
+          <div class="f-field"><label>Exercise today (mins)</label><div class="range-wrap"><input type="range" id="exerciseMins" min="0" max="120" step="5" value="0" oninput="rv('exerciseMins','exerciseMinsV')"><span id="exerciseMinsV">0</span></div></div>
+          <div class="f-field"><label>Neck strain (0=none, 10=severe)</label><div class="range-wrap"><input type="range" id="neckStrain" min="0" max="10" step="1" value="2" oninput="rv('neckStrain','neckStrainV')"><span id="neckStrainV">2</span></div></div>
+          <div class="f-field"><label>Wrist / hand pain (0–10)</label><div class="range-wrap"><input type="range" id="wristPain" min="0" max="10" step="1" value="1" oninput="rv('wristPain','wristPainV')"><span id="wristPainV">1</span></div></div>
+        </div>
+        <div class="form-row">
+          <div class="f-field"><label>Back / shoulder pain (0–10)</label><div class="range-wrap"><input type="range" id="backPain" min="0" max="10" step="1" value="2" oninput="rv('backPain','backPainV')"><span id="backPainV">2</span></div></div>
+          <div class="f-field"><label>Eye strain (0–10)</label><div class="range-wrap"><input type="range" id="eyeStrain" min="0" max="10" step="1" value="3" oninput="rv('eyeStrain','eyeStrainV')"><span id="eyeStrainV">3</span></div></div>
+          <div class="f-field"><label>Stress level (0–10)</label><div class="range-wrap"><input type="range" id="stressLevel" min="0" max="10" step="1" value="4" oninput="rv('stressLevel','stressLevelV')"><span id="stressLevelV">4</span></div></div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h3>Task type</h3>
+        <div class="form-row">
+          <div class="f-field"><label>Primary task</label><select id="taskType">
+            <option value="typing">Heavy typing / data entry</option>
+            <option value="design">Design / creative work</option>
+            <option value="meetings">Video calls / meetings</option>
+            <option value="reading">Reading / research</option>
+            <option value="coding">Programming / coding</option>
+            <option value="admin">Admin / mixed</option>
+          </select></div>
+          <div class="f-field"><label>Screen time (hours)</label><div class="range-wrap"><input type="range" id="screenTime" min="0" max="12" step="0.5" value="6" oninput="rv('screenTime','screenTimeV')"><span id="screenTimeV">6</span></div></div>
+          <div class="f-field"><label>Lighting quality</label><select id="lighting">
+            <option value="good">Good (natural + task light)</option>
+            <option value="ok">Okay (overhead only)</option>
+            <option value="poor">Poor (dim or glare)</option>
+          </select></div>
+        </div>
+      </div>
+
+      <div class="submit-row">
+        <button class="btn-teal" onclick="saveEntry()">Save entry</button>
+        <button class="btn-outline" onclick="resetForm()">Reset</button>
+      </div>
+      <p id="saveMsg" style="margin-top:.75rem;font-size:13px;color:var(--teal);display:none">Entry saved. View your dashboard to see updated risk scores.</p>
+    </div>
+  </div>
+
+  <!-- ─── Exercises ──────────────────────────────────────── -->
+  <div class="page" id="page-exercises">
+    <div class="section-head">
+      <div><h2>Personalised exercises</h2><p id="exSubtitle">Recommended based on your risk profile</p></div>
+    </div>
+    <div id="exerciseContent"></div>
+  </div>
+
+  <!-- ─── History ───────────────────────────────────────── -->
+  <div class="page" id="page-history">
+    <div class="section-head">
+      <div><h2>Entry history</h2><p>All logged entries with risk scores — amber dots = historical pre-loaded days</p></div>
+      <button class="btn-outline" onclick="clearHistory()" style="font-size:12px">Clear all</button>
+    </div>
+    <div class="card" style="overflow-x:auto">
+      <table class="hist-table" id="histTable">
+        <thead><tr><th>Date</th><th>Risk score</th><th>Level</th><th>Desk hrs</th><th>Pain score</th><th>Exercise</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+      <p id="histEmpty" style="font-size:13px;color:var(--text-3);padding:.5rem 0">No entries yet. Log your first day to see history.</p>
+    </div>
+    <div class="card" style="margin-top:1rem">
+      <div class="card-title">Pain trends over time</div>
+      <div style="position:relative;height:220px">
+        <canvas id="painChart" role="img" aria-label="Pain score trends over logged entries">Pain trend data.</canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── Reminders ──────────────────────────────────────── -->
+  <div class="page" id="page-reminders">
+    <div class="section-head">
+      <div><h2>Break &amp; posture reminders</h2><p>Stay on top of healthy habits throughout your workday</p></div>
+    </div>
+    <div class="grid-2">
+      <div class="card" style="text-align:center">
+        <div class="card-title">Break timer</div>
+        <div class="timer-circle"><span class="timer-num" id="timerDisplay">25:00</span></div>
+        <p style="font-size:13px;color:var(--text-2);margin-bottom:1rem" id="timerStatus">Set an interval and start</p>
+        <div class="reminder-controls">
+          <button class="btn-teal" onclick="startTimer()">Start</button>
+          <button class="btn-outline" onclick="pauseTimer()">Pause</button>
+          <button class="btn-outline" onclick="resetTimer()">Reset</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;justify-content:center;font-size:13px;color:var(--text-2)">
+          <span>Interval:</span>
+          <select id="timerInterval" style="padding:5px 8px;border:0.5px solid var(--border-strong);border-radius:7px;background:var(--surface2);color:var(--text);font-size:13px" onchange="resetTimer()">
+            <option value="25">25 min</option>
+            <option value="30">30 min</option>
+            <option value="45">45 min</option>
+            <option value="60">60 min</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Posture check prompts</div>
+        <p style="font-size:13px;color:var(--text-2);margin-bottom:1rem">Enable browser notifications to get reminders even when this tab is in the background.</p>
+        <button class="btn-teal" onclick="requestNotifPerms()" style="margin-bottom:1rem">Enable notifications</button>
+        <p id="notifStatus" style="font-size:13px;color:var(--text-3);margin-bottom:1rem"></p>
+        <ul class="tip-list">
+          <li><span class="tip-dot"></span><strong>Every 20 min:</strong> Look 20 feet away for 20 seconds (20-20-20 rule)</li>
+          <li><span class="tip-dot"></span><strong>Every 30 min:</strong> Stand up and walk for 2 minutes</li>
+          <li><span class="tip-dot"></span><strong>Hourly:</strong> Neck rolls × 3 each side; shoulder shrugs × 5</li>
+          <li><span class="tip-dot"></span><strong>Every 2 hours:</strong> Full stretch break — back, wrists, hips</li>
+        </ul>
+      </div>
+    </div>
+    <div class="card" style="margin-top:0">
+      <div class="card-title">Micro-exercise prompts</div>
+      <div id="microExercises" class="exercise-grid"></div>
+    </div>
+  </div>
+
+  <!-- ─── Report ─────────────────────────────────────────── -->
+  <div class="page" id="page-report">
+    <div class="section-head">
+      <div><h2>Generate PDF report</h2><p>Export a comprehensive ergonomic health summary</p></div>
+    </div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="card-title">Report preview</div>
+      <div id="reportPreview" style="border:0.5px solid var(--border);border-radius:var(--radius);padding:1.5rem;font-size:13px;line-height:1.8;background:var(--surface2)">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:1.25rem;padding-bottom:1rem;border-bottom:0.5px solid var(--border)">
+          <div style="width:32px;height:32px;background:var(--teal);border-radius:7px;display:flex;align-items:center;justify-content:center">
+            <svg width="16" height="16" viewBox="0 0 24 24" stroke="#fff" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M12 2a7 7 0 0 1 7 7c0 4-3 7-7 10-4-3-7-6-7-10a7 7 0 0 1 7-7z"/><path d="M12 9v4m0 3h.01"/></svg>
+          </div>
+          <div>
+            <div style="font-size:15px;font-weight:600">ErgoPredict — Ergonomic Risk Report</div>
+            <div style="font-size:12px;color:var(--text-2)" id="rptDate"></div>
+          </div>
+        </div>
+        <div id="rptContent"></div>
+      </div>
+    </div>
+    <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+      <button class="btn-teal" onclick="generatePDF()">Download PDF</button>
+      <button class="btn-outline" onclick="printReport()">Print report</button>
+    </div>
+    <p id="pdfMsg" style="margin-top:.75rem;font-size:13px;color:var(--text-2);display:none"></p>
+  </div>
+
+</div><!-- end appShell -->
+
+<script src="app.js"></script>
+</body>
+</html>
